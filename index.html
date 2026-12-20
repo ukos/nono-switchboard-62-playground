@@ -21,7 +21,7 @@
 
   /* ===== Title screen (standard v1.1, landscape) ===== */
   .title-screen{min-height:100dvh;display:grid;grid-template-columns:1.25fr 1fr;gap:20px;
-    padding:calc(env(safe-area-inset-top,0px) + 20px) calc(env(safe-area-inset-right,0px) + 20px) calc(env(safe-area-inset-bottom,0px) + 20px) calc(env(safe-area-inset-left,0px) + 20px);
+    padding:calc(env(safe-area-inset-top,0px) + 20px) 20px 20px;
     background:url('assets/title-keyvisual.jpg') center/cover no-repeat;}
   .title-right{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;}
   .title-right img{width:min(360px,100%);height:auto;display:block;border-radius:10px;}
@@ -30,7 +30,7 @@
   @media (max-width:700px){
     .title-screen{grid-template-columns:1fr;}
     .title-left{display:none;}
-    .title-right{align-items:center;}
+    .title-right{align-items:center;justify-content:flex-start;}
     .title-right img{width:min(72vw,320px);}
     .title-menu{width:min(72vw,320px);}
   }
