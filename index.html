@@ -13,19 +13,18 @@
     --brass:#c89d4c; --amber:#f5a623; --emerald:#38e59b; --coral:#df5b42; --teal:#3a7d7c; --ink:#1e2021;
   }
   *{box-sizing:border-box;}
-  body{margin:0;background:var(--charcoal);color:var(--ink);
+  body{margin:0;background:var(--charcoal) url('assets/game-background.jpg') center/cover fixed no-repeat;color:var(--ink);
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
   button,select{font:inherit;border:2px solid var(--ink);border-radius:6px;padding:6px 10px;cursor:pointer;background:#fff8ea;color:var(--ink);}
   button.primary{background:var(--coral);color:#fff;font-weight:700;}
   .hidden{display:none !important;}
 
   /* ===== Title screen (standard v1.1, landscape) ===== */
-  .title-screen{max-width:1080px;margin:0 auto;min-height:100vh;display:grid;grid-template-columns:1fr 1fr;gap:20px;
-    padding:calc(env(safe-area-inset-top) + 20px) 20px 20px;background:var(--charcoal);}
-  .title-left img{width:100%;height:auto;display:block;border-radius:10px;}
-  .title-right{display:flex;flex-direction:column;}
-  .title-right h1{color:var(--cream);margin:0;font-size:22px;letter-spacing:.08em;}
-  .title-right p{color:var(--brass);margin:6px 0 0;letter-spacing:.14em;font-size:12px;}
+  .title-screen{min-height:100vh;display:grid;grid-template-columns:1.25fr 1fr;gap:20px;
+    padding:calc(env(safe-area-inset-top) + 20px) 20px 20px;
+    background:url('assets/title-keyvisual.jpg') center/cover no-repeat;}
+  .title-right{display:flex;flex-direction:column;justify-content:center;}
+  .title-right img{width:min(360px,100%);height:auto;display:block;border-radius:10px;}
   .title-menu{margin-top:20px;display:flex;flex-direction:column;gap:12px;}
   .title-menu button{height:56px;font-size:16px;text-align:center;}
   @media (max-width:700px){ .title-screen{grid-template-columns:1fr;} }
@@ -71,24 +70,39 @@
     display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;}
   .punchcard-actions{display:flex;gap:8px;}
   .status{font-size:13px;font-weight:700;flex-basis:100%;}
+
+  .clear-overlay{position:fixed;inset:0;background:rgba(10,12,12,.72);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px;}
+  .clear-card{background:var(--cream);border:4px solid var(--cream-dark);border-radius:14px;padding:12px;max-width:640px;width:100%;text-align:center;}
+  .clear-card img{width:100%;height:auto;display:block;border-radius:8px;}
+  .clear-text{font-size:20px;font-weight:700;margin:12px 0 4px;letter-spacing:.06em;}
+  .clear-actions{display:flex;gap:12px;justify-content:center;margin-top:10px;}
+  .clear-actions button{height:56px;padding:6px 22px;font-size:15px;}
   @media (max-width:780px){ .patch-area{grid-template-columns:1fr;} }
 </style>
 </head>
 <body>
 
 <section id="titleScreen" class="title-screen">
-  <div class="title-left">
-    <img src="switchboard-62-logo.jpg" alt="SWITCHBOARD 62 — Patch the Future" />
-  </div>
+  <div class="title-left"></div>
   <div class="title-right">
-    <h1>SWITCHBOARD 62</h1>
-    <p>PATCH THE FUTURE</p>
+    <img src="switchboard-62-logo.jpg" alt="SWITCHBOARD 62 — Patch the Future" />
     <div class="title-menu">
       <button id="newGameBtn" type="button">はじめから</button>
       <button id="continueBtn" type="button" hidden>つづきから</button>
     </div>
   </div>
 </section>
+
+<div id="clearOverlay" class="clear-overlay hidden">
+  <div class="clear-card">
+    <img src="assets/transmit-relay.jpg" alt="リレーバンクが一斉に閉じる瞬間" />
+    <div id="clearText" class="clear-text">TRANSMIT OK</div>
+    <div class="clear-actions">
+      <button id="nextCardBtn" type="button" class="primary">つぎのカード</button>
+      <button id="closeClearBtn" type="button">とじる</button>
+    </div>
+  </div>
+</div>
 
 <div id="gameWrap" class="wrap hidden">
 <main class="chassis">
@@ -662,11 +676,22 @@ $('transmitBtn').onclick = () => {
     playSfx('toggle');
     setTimeout(() => playSfx('ok'), 120);
     setStatus('TRANSMIT OK — RANK ' + rank + '（一致率 ' + r.matchPct + '%）');
+    $('clearText').textContent = 'TRANSMIT OK — RANK ' + rank + '（一致率 ' + r.matchPct + '%）';
+    $('nextCardBtn').style.display = currentCardIdx < CARTRIDGES.length - 1 ? '' : 'none';
+    $('clearOverlay').classList.remove('hidden');
   } else {
     playSfx('fail');
     setStatus('MISMATCH — 最大誤差 ' + r.maxErr.toFixed(3) + ' > 許容 ' + cd.tolerance);
   }
   render();
+};
+$('closeClearBtn').onclick = () => { ensureAudio(); playSfx('select'); $('clearOverlay').classList.add('hidden'); };
+$('nextCardBtn').onclick = () => {
+  ensureAudio(); playSfx('card');
+  $('clearOverlay').classList.add('hidden');
+  const next = Math.min(currentCardIdx + 1, CARTRIDGES.length - 1);
+  $('cardSelect').value = next;
+  loadCard(next);
 };
 $('newGameBtn').onclick = () => {
   ensureAudio();
