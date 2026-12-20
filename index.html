@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>SWITCHBOARD 62 — Patch the Future</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
+<style>
+  :root{
+    --cream:#efe6d2; --cream-dark:#d8ccb2; --charcoal:#222526; --panel:#2d3233;
+    --brass:#c89d4c; --amber:#f5a623; --emerald:#38e59b; --coral:#df5b42; --teal:#3a7d7c; --ink:#1e2021;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--charcoal);color:var(--ink);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+  button,select{font:inherit;border:2px solid var(--ink);border-radius:6px;padding:6px 10px;cursor:pointer;background:#fff8ea;color:var(--ink);}
+  button.primary{background:var(--coral);color:#fff;font-weight:700;}
+  .hidden{display:none !important;}
+
+  /* ===== Title screen (standard v1.1, landscape) ===== */
+  .title-screen{max-width:1080px;margin:0 auto;min-height:100vh;display:grid;grid-template-columns:1fr 1fr;gap:20px;
+    padding:calc(env(safe-area-inset-top) + 20px) 20px 20px;background:var(--charcoal);}
+  .title-left img{width:100%;height:auto;display:block;border-radius:10px;}
+  .title-right{display:flex;flex-direction:column;}
+  .title-right h1{color:var(--cream);margin:0;font-size:22px;letter-spacing:.08em;}
+  .title-right p{color:var(--brass);margin:6px 0 0;letter-spacing:.14em;font-size:12px;}
+  .title-menu{margin-top:20px;display:flex;flex-direction:column;gap:12px;}
+  .title-menu button{height:56px;font-size:16px;text-align:center;}
+  @media (max-width:700px){ .title-screen{grid-template-columns:1fr;} }
+
+  /* ===== Game chassis ===== */
+  .wrap{display:flex;justify-content:center;padding:12px;}
+  .chassis{width:min(1080px,100%);background:var(--cream);border:4px solid var(--cream-dark);border-radius:14px;
+    box-shadow:0 18px 40px rgba(0,0,0,.45);padding:14px;display:grid;gap:12px;}
+  .topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-bottom:2px solid var(--cream-dark);padding-bottom:10px;}
+  .title-group h1{margin:0;font-size:19px;letter-spacing:.08em;}
+  .title-group small{color:#5b5549;letter-spacing:.14em;}
+  .controls-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+  button.active{background:var(--teal);color:#fff;}
+
+  .crt-row{display:grid;grid-template-columns:1fr 180px 1fr;gap:12px;background:var(--panel);padding:12px;border-radius:10px;border:3px solid #171a1b;}
+  .crt-label{font-size:11px;letter-spacing:.1em;color:#c7d4cf;margin-bottom:6px;}
+  .crt-pane canvas{width:100%;height:190px;display:block;background:#101918;border-radius:8px;border:2px solid #495754;}
+  .crt-meter{background:#161d1c;color:var(--cream);border-radius:8px;border:2px solid #495754;padding:8px;text-align:center;}
+  .crt-meter .val{font-size:26px;color:var(--emerald);font-weight:700;}
+  .crt-meter .sub{font-size:11px;margin-top:4px;color:#c7d4cf;}
+  @media (max-width:780px){ .crt-row{grid-template-columns:1fr;} }
+
+  .patch-area{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  .cable-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;}
+  .rack{background:#e3d7be;border:2px solid #b5a688;border-radius:8px;padding:10px;}
+  .rack h2{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#4a4439;}
+  .node-box{border:2px solid #8f826b;border-radius:8px;padding:6px;margin-bottom:8px;background:#efe6d2;}
+  .node-box .node-name{font-size:12px;font-weight:700;margin-bottom:6px;}
+  .port-row{display:flex;gap:6px;flex-wrap:wrap;}
+  .port{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border-radius:999px;border:2px solid var(--brass);
+    background:#2b2925;color:var(--cream);font-size:12px;cursor:pointer;}
+  .port.selected{outline:3px solid var(--amber);background:#47391e;}
+  .port .dot{width:10px;height:10px;border-radius:50%;}
+  .switch-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+  .toggle{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;border:2px solid var(--ink);background:#f7f0e1;font-size:12px;cursor:pointer;}
+  .toggle.on{background:var(--amber);font-weight:700;}
+  .cables-list{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;}
+  .cable-chip{color:#fff;padding:4px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:6px;}
+  .cable-chip button{padding:0 5px;font-size:11px;background:var(--coral);color:#fff;border-color:transparent;}
+  .legend{font-size:11px;color:#554e42;line-height:1.6;margin-top:6px;}
+
+  .punchcard{background:#f5ebd6;border:2px dashed #8f826b;border-radius:8px;padding:10px 12px;
+    display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;}
+  .punchcard-actions{display:flex;gap:8px;}
+  .status{font-size:13px;font-weight:700;flex-basis:100%;}
+  @media (max-width:780px){ .patch-area{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+
+<section id="titleScreen" class="title-screen">
+  <div class="title-left">
+    <img src="switchboard-62-logo.jpg" alt="SWITCHBOARD 62 — Patch the Future" />
+  </div>
+  <div class="title-right">
+    <h1>SWITCHBOARD 62</h1>
+    <p>PATCH THE FUTURE</p>
+    <div class="title-menu">
+      <button id="newGameBtn" type="button">はじめから</button>
+      <button id="continueBtn" type="button" hidden>つづきから</button>
+    </div>
+  </div>
+</section>
+
+<div id="gameWrap" class="wrap hidden">
+<main class="chassis">
+  <div class="topbar">
+    <div class="title-group">
+      <h1>SWITCHBOARD 62</h1>
+      <small>PATCH THE FUTURE — ANALOG COMPUTING CARTRIDGE</small>
+    </div>
+    <div class="controls-bar">
+      <select id="cardSelect" aria-label="カートリッジ選択"></select>
+      <button id="sfxBtn" type="button" class="active">SFX: ON</button>
+      <button id="titleBtn" type="button">TITLE</button>
+    </div>
+  </div>
+
+  <div class="crt-row">
+    <div class="crt-pane">
+      <div class="crt-label">TARGET — 琥珀・点線</div>
+      <canvas id="crtTarget" width="360" height="190"></canvas>
+    </div>
+    <div class="crt-meter">
+      <div class="crt-label">ANALOG VOLTMETER</div>
+      <svg viewBox="0 0 180 110" width="100%" aria-label="アナログ電圧計（一致率）">
+        <path d="M 20 95 A 70 70 0 0 1 160 95" fill="none" stroke="#c89d4c" stroke-width="6" />
+        <text x="30" y="108" fill="#c7d4cf" font-size="10">0</text>
+        <text x="82" y="18" fill="#c7d4cf" font-size="10">50</text>
+        <text x="140" y="108" fill="#c7d4cf" font-size="10">100</text>
+        <line id="meterNeedle" x1="90" y1="95" x2="90" y2="34" stroke="#df5b42" stroke-width="3" transform="rotate(-50 90 95)" />
+        <circle cx="90" cy="95" r="6" fill="#efe6d2" />
+      </svg>
+      <div id="matchVal" class="val">0%</div>
+      <div id="errVal" class="sub">MAX ERR: --</div>
+      <div id="cableCount" class="sub">CABLES: 0 / 0</div>
+      <div id="moveCount" class="sub">TOGGLES: 0 / 0</div>
+    </div>
+    <div class="crt-pane">
+      <div class="crt-label">OUTPUT — 緑・実線</div>
+      <canvas id="crtOutput" width="360" height="190"></canvas>
+    </div>
+  </div>
+
+  <div class="patch-area" id="patchArea">
+    <svg id="cableLayer" class="cable-layer" aria-hidden="true"></svg>
+    <div class="rack">
+      <h2>Signal Inputs</h2>
+      <div id="inputNodes"></div>
+      <div class="legend">ケーブル色は信号源ごとに固定です。出力端子（OUT）→入力端子（IN）の順にタップして接続します。</div>
+    </div>
+    <div class="rack">
+      <h2>Computing Modules</h2>
+      <div id="moduleNodes"></div>
+      <div id="switchRow" class="switch-row"></div>
+    </div>
+    <div class="rack">
+      <h2>Output Bus &amp; Cables</h2>
+      <div id="outputNodes"></div>
+      <div id="cablesList" class="cables-list" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <div class="punchcard">
+    <div>
+      <div id="cardTitle" style="font-weight:700;"></div>
+      <div id="cardSpec" style="font-size:12px;color:#554e42;"></div>
+    </div>
+    <div class="punchcard-actions">
+      <button id="resetBtn" type="button">RESET</button>
+      <button id="transmitBtn" type="button" class="primary">TRANSMIT</button>
+    </div>
+    <div id="statusText" class="status">端子を2つ選んでパッチケーブルを接続してください。</div>
+  </div>
+</main>
+</div>
+
+<script src="nono-sfx.js"></script>
+<script>
+SFX_FILES.plug = ["metalLatch.mp3"];
+SFX_FILES.unplug = ["close_001.mp3"];
+SFX_FILES.toggle = ["switch_001.mp3"];
+SFX_FILES.select = ["click_001.mp3"];
+SFX_FILES.ok = ["confirmation_001.mp3"];
+SFX_FILES.fail = ["error_001.mp3"];
+SFX_FILES.card = ["select_001.mp3"];
+</script>
+<script>
+/*ENGINE-START*/
+const SAMPLE_COUNT = 128;
+const STORAGE_KEY = 'switchboard_62_save_v1';
+
+const CARTRIDGES = [
+  {
+    id: 'card_001_sine_shift',
+    title: 'CARD 001: 位相を反転・増幅せよ',
+    parCables: 3, maxCables: 5, parMoves: 1, tolerance: 0.05,
+    inputs: [
+      { id: 'in_a', label: 'OSC-A (sin)', wave: 'sine', freq: 1, amp: 0.5, phase: 0 }
+    ],
+    modules: [
+      { id: 'm_inv', type: 'INV', label: 'INV 反転' },
+      { id: 'm_amp', type: 'AMP', label: 'AMP 増幅', gainOptions: [1.0, 1.5, 2.0], defaultGainIndex: 0 }
+    ],
+    outputs: [{ id: 'out_main', label: 'OUT-1' }],
+    switches: [
+      { id: 'sw_boost', label: 'BOOST', targetModule: 'm_amp', default: false,
+        effect: { type: 'setGainIndex', off: 0, on: 2 } }
+    ],
+    targetWave: { wave: 'sine', freq: 1, amp: -1.0, phase: 0 },
+    initialCables: []
+  },
+  {
+    id: 'card_002_phase_mix',
+    title: 'CARD 002: 2波を合成して出力せよ',
+    parCables: 3, maxCables: 5, parMoves: 0, tolerance: 0.05,
+    inputs: [
+      { id: 'in_a', label: 'OSC-A (sin)', wave: 'sine', freq: 1, amp: 0.6, phase: 0 },
+      { id: 'in_b', label: 'OSC-B (cos)', wave: 'cos', freq: 2, amp: 0.4, phase: 0 }
+    ],
+    modules: [
+      { id: 'm_sum', type: 'SUM', label: 'SUM 加算' },
+      { id: 'm_dly', type: 'DLY', label: 'DLY 遅延' }
+    ],
+    outputs: [{ id: 'out_main', label: 'OUT-1' }],
+    switches: [
+      { id: 'sw_phase', label: 'PHASE SHIFT', targetModule: 'm_dly', default: false,
+        effect: { type: 'setDelaySamples', off: 0, on: 32 } }
+    ],
+    targetWave: { components: [
+      { wave: 'sine', freq: 1, amp: 0.6, phase: 0 },
+      { wave: 'cos', freq: 2, amp: 0.4, phase: 0 }
+    ]},
+    initialCables: []
+  },
+  {
+    id: 'card_003_smooth_echo',
+    title: 'CARD 003: ローパス平滑化で整えよ',
+    parCables: 2, maxCables: 4, parMoves: 1, tolerance: 0.05,
+    inputs: [
+      { id: 'in_sq', label: 'SQ-1 (square)', wave: 'square', freq: 2, amp: 0.8, phase: 0 }
+    ],
+    modules: [
+      { id: 'm_lpf', type: 'LPF', label: 'LPF 平滑', passes: 5 },
+      { id: 'm_inv', type: 'INV', label: 'INV 反転' }
+    ],
+    outputs: [{ id: 'out_main', label: 'OUT-1' }],
+    switches: [
+      { id: 'sw_smooth', label: 'SMOOTH', targetModule: 'm_lpf', default: false,
+        effect: { type: 'setModuleEnabled' } }
+    ],
+    targetWave: { ref: 'lpf', source: { wave: 'square', freq: 2, amp: 0.8, phase: 0 }, passes: 5 },
+    initialCables: []
+  }
+];
+
+function sampleWave(spec, N) {
+  N = N || SAMPLE_COUNT;
+  const arr = new Array(N);
+  for (let i = 0; i < N; i++) {
+    const x = Math.PI * 2 * (i / N);
+    let y = 0;
+    if (spec.wave === 'sine') y = Math.sin(x * spec.freq + (spec.phase || 0)) * spec.amp;
+    else if (spec.wave === 'cos') y = Math.cos(x * spec.freq + (spec.phase || 0)) * spec.amp;
+    else if (spec.wave === 'square') y = (Math.sin(x * spec.freq + (spec.phase || 0)) >= 0 ? 1 : -1) * spec.amp;
+    arr[i] = y;
+  }
+  return arr;
+}
+
+function applyCircularLPF(samples, passes) {
+  const N = samples.length;
+  let out = samples.slice();
+  for (let k = 0; k < (passes || 5); k++) {
+    const next = new Array(N);
+    for (let i = 0; i < N; i++) {
+      next[i] = (out[(i - 1 + N) % N] + out[i] * 2 + out[(i + 1) % N]) / 4;
+    }
+    out = next;
+  }
+  return out;
+}
+
+function targetSamples(card, N) {
+  N = N || SAMPLE_COUNT;
+  const tw = card.targetWave;
+  if (tw.ref === 'lpf') return applyCircularLPF(sampleWave(tw.source, N), tw.passes || 5);
+  if (tw.components) {
+    const sum = new Array(N).fill(0);
+    tw.components.forEach(c => {
+      const s = sampleWave(c, N);
+      for (let i = 0; i < N; i++) sum[i] += s[i];
+    });
+    return sum;
+  }
+  return sampleWave(tw, N);
+}
+
+function switchFor(card, moduleId, type) {
+  return (card.switches || []).find(sw => sw.targetModule === moduleId && sw.effect && sw.effect.type === type) || null;
+}
+
+function computeOutput(card, cables, switchState, N) {
+  N = N || SAMPLE_COUNT;
+  const zeros = () => new Array(N).fill(0);
+  const signals = {};
+  card.inputs.forEach(inp => { signals[inp.id] = sampleWave(inp, N); });
+  const incoming = {};
+  cables.forEach(c => {
+    (incoming[c.to] = incoming[c.to] || []).push(c.from);
+  });
+  const resolve = (id, stack) => {
+    if (signals[id]) return signals[id];
+    if (stack.has(id)) return zeros();
+    stack.add(id);
+    const sources = incoming[id] || [];
+    if (!sources.length) return zeros();
+    const mod = card.modules.find(m => m.id === id);
+    if (!mod) { // output bus: pass the first incoming signal through
+      return resolve(sources[0], stack);
+    }
+    let base;
+    if (mod.type === 'SUM') {
+      base = zeros();
+      sources.forEach(src => {
+        const s = resolve(src, new Set(stack));
+        for (let i = 0; i < N; i++) base[i] += s[i];
+      });
+    } else {
+      base = resolve(sources[0], stack);
+    }
+    const enSw = switchFor(card, mod.id, 'setModuleEnabled');
+    if (enSw && !switchState[enSw.id]) return base.slice(); // bypass while disabled
+    if (mod.type === 'INV') return base.map(v => -v);
+    if (mod.type === 'AMP') {
+      const sw = switchFor(card, mod.id, 'setGainIndex');
+      const idx = sw ? (switchState[sw.id] ? sw.effect.on : sw.effect.off) : (mod.defaultGainIndex || 0);
+      const gain = (mod.gainOptions && mod.gainOptions[idx] !== undefined) ? mod.gainOptions[idx] : 1.0;
+      return base.map(v => v * gain);
+    }
+    if (mod.type === 'DLY') {
+      const sw = switchFor(card, mod.id, 'setDelaySamples');
+      const shift = sw ? (switchState[sw.id] ? sw.effect.on : sw.effect.off) : 0;
+      return base.map((_, i) => base[(i - shift + N) % N]);
+    }
+    if (mod.type === 'LPF') return applyCircularLPF(base, mod.passes || 5);
+    return base.slice();
+  };
+  const outId = (card.outputs[0] && card.outputs[0].id) || 'out_main';
+  return resolve(outId, new Set());
+}
+
+function evaluateOutput(card, cables, switchState, N) {
+  N = N || SAMPLE_COUNT;
+  const target = targetSamples(card, N);
+  const out = computeOutput(card, cables, switchState, N);
+  let maxErr = 0, sumSq = 0;
+  for (let i = 0; i < N; i++) {
+    const e = Math.abs(out[i] - target[i]);
+    if (e > maxErr) maxErr = e;
+    sumSq += e * e;
+  }
+  const rmse = Math.sqrt(sumSq / N);
+  const matchPct = Math.max(0, Math.min(100, Math.round((1 - rmse) * 100)));
+  return { target, out, maxErr, rmse, matchPct };
+}
+
+function rankFor(maxErr, cableCount, moves, card) {
+  if (maxErr > card.tolerance) return null;
+  if (maxErr <= 0.02 && cableCount <= card.parCables && moves <= card.parMoves) return 'S';
+  if (maxErr <= 0.05 && cableCount <= card.maxCables) return 'A';
+  return 'B';
+}
+/*ENGINE-END*/
+</script>
+<script>
+/* ===== Audio (standard rule: AudioContext only inside click/touchend, resume in the same call) ===== */
+let AC = null, masterGain = null, sfxEnabled = true;
+function ensureAudio() {
+  if (!AC) {
+    try {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = AC.createGain(); masterGain.gain.value = 0.9; masterGain.connect(AC.destination);
+      sfxInit(AC, masterGain, 'assets/sfx/');
+    } catch (e) { /* audio unavailable: stay silent */ }
+  }
+  if (AC && AC.state === 'suspended') AC.resume();
+}
+function playSfx(name) { if (sfxEnabled && AC) sfx(name); }
+
+/* ===== Save ===== */
+function readRawSave() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (d && (Object.keys(d.records || {}).length > 0 || (d.lastCardIdx || 0) > 0)) return d;
+    return null;
+  } catch (e) { return null; }
+}
+let saveData = readRawSave() || { records: {}, lastCardIdx: 0, sfx: true };
+sfxEnabled = saveData.sfx !== false;
+function persistSave() {
+  saveData.sfx = sfxEnabled;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+}
+
+/* ===== Game state ===== */
+let currentCardIdx = 0;
+let cables = [];
+let switchState = {};
+let moves = 0;
+let selectedPort = null; // {node, dir: 'out'|'in'}
+
+const NODE_COLORS = {
+  in_a: '#df5b42', in_b: '#3a7d7c', in_sq: '#f5a623',
+  m_inv: '#8e6cc8', m_amp: '#c89d4c', m_sum: '#4c7dc8', m_dly: '#c84c7d', m_lpf: '#5b8c5a',
+  out_main: '#efe6d2'
+};
+const $ = id => document.getElementById(id);
+const card = () => CARTRIDGES[currentCardIdx];
+function nodeKind(cardDef, id) {
+  if (cardDef.inputs.some(n => n.id === id)) return 'input';
+  if (cardDef.modules.some(n => n.id === id)) return 'module';
+  if (cardDef.outputs.some(n => n.id === id)) return 'output';
+  return null;
+}
+function nodeLabel(cardDef, id) {
+  const all = [...cardDef.inputs, ...cardDef.modules, ...cardDef.outputs];
+  const n = all.find(x => x.id === id);
+  return n ? n.label : id;
+}
+function setStatus(msg) { $('statusText').textContent = msg; }
+
+/* ===== Connection validation ===== */
+function reachable(from, to, edges) {
+  const adj = {};
+  edges.forEach(c => { (adj[c.from] = adj[c.from] || []).push(c.to); });
+  const seen = new Set(), queue = [from];
+  while (queue.length) {
+    const cur = queue.shift();
+    if (cur === to) return true;
+    if (seen.has(cur)) continue;
+    seen.add(cur);
+    (adj[cur] || []).forEach(n => queue.push(n));
+  }
+  return false;
+}
+function tryConnect(a, b) {
+  const cd = card();
+  let outP = null, inP = null;
+  if (a.dir === 'out' && b.dir === 'in') { outP = a; inP = b; }
+  else if (a.dir === 'in' && b.dir === 'out') { outP = b; inP = a; }
+  else { setStatus('接続できません：出力端子（OUT）と入力端子（IN）を結んでください。'); playSfx('fail'); return; }
+  if (outP.node === inP.node) { setStatus('接続できません：同じ機器の中では結べません。'); playSfx('fail'); return; }
+  if (cables.some(c => c.from === outP.node && c.to === inP.node)) {
+    cables = cables.filter(c => !(c.from === outP.node && c.to === inP.node));
+    playSfx('unplug'); setStatus('ケーブルを取り外しました。'); return;
+  }
+  const targetMod = cd.modules.find(m => m.id === inP.node);
+  const occupied = cables.some(c => c.to === inP.node);
+  if (occupied && !(targetMod && targetMod.type === 'SUM')) {
+    setStatus('接続できません：その入力は使用中です（複数つなげるのは SUM だけです）。'); playSfx('fail'); return;
+  }
+  if (reachable(inP.node, outP.node, cables)) {
+    setStatus('接続できません：ループ配線になります。'); playSfx('fail'); return;
+  }
+  if (cables.length >= cd.maxCables) {
+    setStatus('ケーブル上限（' + cd.maxCables + '本）に達しています。'); playSfx('fail'); return;
+  }
+  cables.push({ from: outP.node, to: inP.node });
+  playSfx('plug');
+  setStatus(nodeLabel(cd, outP.node) + ' → ' + nodeLabel(cd, inP.node) + ' を接続しました。');
+}
+function onPortClick(node, dir) {
+  ensureAudio();
+  if (!selectedPort) { selectedPort = { node, dir }; playSfx('select'); render(); return; }
+  if (selectedPort.node === node && selectedPort.dir === dir) { selectedPort = null; render(); return; }
+  tryConnect(selectedPort, { node, dir });
+  selectedPort = null;
+  render();
+}
+
+/* ===== Rendering ===== */
+function makePort(node, dir, color) {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = 'port' + (selectedPort && selectedPort.node === node && selectedPort.dir === dir ? ' selected' : '');
+  el.dataset.node = node; el.dataset.dir = dir;
+  el.innerHTML = '<span class="dot" style="background:' + color + '"></span>' + (dir === 'out' ? 'OUT' : 'IN');
+  el.onclick = () => onPortClick(node, dir);
+  return el;
+}
+function makeNodeBox(n, dirs) {
+  const box = document.createElement('div');
+  box.className = 'node-box';
+  const name = document.createElement('div');
+  name.className = 'node-name';
+  name.textContent = n.label;
+  box.appendChild(name);
+  const row = document.createElement('div');
+  row.className = 'port-row';
+  dirs.forEach(d => row.appendChild(makePort(n.id, d, NODE_COLORS[n.id] || '#888888')));
+  box.appendChild(row);
+  return box;
+}
+function drawWave(canvas, arr, color, dashed) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(120,180,165,0.18)'; ctx.lineWidth = 1;
+  for (let x = 0; x <= w; x += 45) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+  // CRT noise: display only, never fed back into evaluation
+  ctx.fillStyle = 'rgba(200,255,230,0.05)';
+  for (let k = 0; k < 60; k++) ctx.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5);
+  ctx.save();
+  ctx.setLineDash(dashed || []);
+  ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath();
+  arr.forEach((v, i) => {
+    const jitter = (Math.random() - 0.5) * 0.03;
+    const x = (i / (arr.length - 1)) * w;
+    const y = h / 2 - Math.max(-1.4, Math.min(1.4, v + jitter)) * (h * 0.34);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke(); ctx.restore();
+}
+function renderCRT() {
+  const cd = card();
+  const r = evaluateOutput(cd, cables, switchState);
+  drawWave($('crtTarget'), r.target, '#f5a623', [7, 6]);
+  drawWave($('crtOutput'), r.out, '#38e59b', []);
+  $('matchVal').textContent = r.matchPct + '%';
+  $('errVal').textContent = 'MAX ERR: ' + r.maxErr.toFixed(3);
+  $('cableCount').textContent = 'CABLES: ' + cables.length + ' / ' + cd.maxCables;
+  $('moveCount').textContent = 'TOGGLES: ' + moves + ' / ' + cd.parMoves;
+  const angle = -50 + (r.matchPct / 100) * 100;
+  $('meterNeedle').setAttribute('transform', 'rotate(' + angle + ' 90 95)');
+}
+function renderCablesSVG() {
+  const area = $('patchArea');
+  const svg = $('cableLayer');
+  const areaRect = area.getBoundingClientRect();
+  svg.setAttribute('viewBox', '0 0 ' + areaRect.width + ' ' + areaRect.height);
+  svg.innerHTML = '';
+  cables.forEach(c => {
+    const a = area.querySelector('.port[data-node="' + c.from + '"][data-dir="out"]');
+    const b = area.querySelector('.port[data-node="' + c.to + '"][data-dir="in"]');
+    if (!a || !b) return;
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    const x1 = ra.left + ra.width / 2 - areaRect.left, y1 = ra.top + ra.height / 2 - areaRect.top;
+    const x2 = rb.left + rb.width / 2 - areaRect.left, y2 = rb.top + rb.height / 2 - areaRect.top;
+    const sag = 34 + Math.abs(x2 - x1) * 0.12;
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M ' + x1 + ' ' + y1 + ' C ' + x1 + ' ' + (y1 + sag) + ', ' + x2 + ' ' + (y2 + sag) + ', ' + x2 + ' ' + y2);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', NODE_COLORS[c.from] || '#888888');
+    path.setAttribute('stroke-width', '4');
+    path.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(path);
+    [ [x1, y1], [x2, y2] ].forEach(([cx, cy]) => {
+      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      dot.setAttribute('cx', cx); dot.setAttribute('cy', cy); dot.setAttribute('r', '5');
+      dot.setAttribute('fill', NODE_COLORS[c.from] || '#888888');
+      svg.appendChild(dot);
+    });
+  });
+}
+function render() {
+  const cd = card();
+  $('cardTitle').textContent = cd.title;
+  const best = saveData.records[cd.id];
+  $('cardSpec').textContent =
+    'TOL: ≤' + cd.tolerance + ' / PAR CABLES: ' + cd.parCables + ' / MAX: ' + cd.maxCables +
+    ' / PAR TOGGLES: ' + cd.parMoves + (best ? ' / BEST: ' + best.rank + ' (' + best.matchPct + '%)' : '');
+  const inW = $('inputNodes'), modW = $('moduleNodes'), outW = $('outputNodes');
+  inW.innerHTML = modW.innerHTML = outW.innerHTML = '';
+  cd.inputs.forEach(n => inW.appendChild(makeNodeBox(n, ['out'])));
+  cd.modules.forEach(n => modW.appendChild(makeNodeBox(n, ['in', 'out'])));
+  cd.outputs.forEach(n => outW.appendChild(makeNodeBox(n, ['in'])));
+  const swW = $('switchRow');
+  swW.innerHTML = '';
+  (cd.switches || []).forEach(sw => {
+    const on = !!switchState[sw.id];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toggle' + (on ? ' on' : '');
+    btn.textContent = sw.label + ': ' + (on ? 'ON' : 'OFF');
+    btn.onclick = () => {
+      ensureAudio();
+      switchState[sw.id] = !on;
+      moves++;
+      playSfx('toggle');
+      render();
+    };
+    swW.appendChild(btn);
+  });
+  const cabW = $('cablesList');
+  cabW.innerHTML = '';
+  cables.forEach((c, idx) => {
+    const chip = document.createElement('span');
+    chip.className = 'cable-chip';
+    chip.style.background = NODE_COLORS[c.from] || '#555555';
+    chip.innerHTML = nodeLabel(cd, c.from) + ' → ' + nodeLabel(cd, c.to) + ' <button type="button">×</button>';
+    chip.querySelector('button').onclick = () => {
+      ensureAudio();
+      cables.splice(idx, 1);
+      playSfx('unplug');
+      render();
+    };
+    cabW.appendChild(chip);
+  });
+  renderCRT();
+  requestAnimationFrame(renderCablesSVG);
+}
+
+/* ===== Card / screen flow ===== */
+function loadCard(idx) {
+  currentCardIdx = idx;
+  const cd = card();
+  cables = (cd.initialCables || []).map(c => ({ from: c[0], to: c[1] }));
+  switchState = {};
+  (cd.switches || []).forEach(sw => { switchState[sw.id] = !!sw.default; });
+  selectedPort = null;
+  moves = 0;
+  saveData.lastCardIdx = idx;
+  persistSave();
+  setStatus('端子を2つ選んでパッチケーブルを接続してください。');
+  render();
+}
+function showTitle() {
+  $('continueBtn').hidden = !readRawSave();
+  $('titleScreen').classList.remove('hidden');
+  $('gameWrap').classList.add('hidden');
+}
+function showGame(startIdx) {
+  $('titleScreen').classList.add('hidden');
+  $('gameWrap').classList.remove('hidden');
+  $('cardSelect').value = startIdx;
+  loadCard(startIdx);
+}
+
+const selectEl = $('cardSelect');
+CARTRIDGES.forEach((c, i) => {
+  const opt = document.createElement('option');
+  opt.value = i; opt.textContent = c.title;
+  selectEl.appendChild(opt);
+});
+selectEl.onchange = () => { ensureAudio(); playSfx('card'); loadCard(Number(selectEl.value)); };
+$('resetBtn').onclick = () => { ensureAudio(); playSfx('unplug'); loadCard(currentCardIdx); };
+$('titleBtn').onclick = () => { ensureAudio(); playSfx('select'); showTitle(); };
+$('sfxBtn').onclick = e => {
+  ensureAudio();
+  sfxEnabled = !sfxEnabled;
+  e.target.classList.toggle('active', sfxEnabled);
+  e.target.textContent = 'SFX: ' + (sfxEnabled ? 'ON' : 'OFF');
+  persistSave();
+  if (sfxEnabled) playSfx('select');
+};
+$('sfxBtn').classList.toggle('active', sfxEnabled);
+$('sfxBtn').textContent = 'SFX: ' + (sfxEnabled ? 'ON' : 'OFF');
+$('transmitBtn').onclick = () => {
+  ensureAudio();
+  const cd = card();
+  const r = evaluateOutput(cd, cables, switchState);
+  const rank = rankFor(r.maxErr, cables.length, moves, cd);
+  if (rank) {
+    const prev = saveData.records[cd.id];
+    const order = { S: 3, A: 2, B: 1 };
+    if (!prev || order[rank] > order[prev.rank]) {
+      saveData.records[cd.id] = { rank, matchPct: r.matchPct };
+      persistSave();
+    }
+    playSfx('toggle');
+    setTimeout(() => playSfx('ok'), 120);
+    setStatus('TRANSMIT OK — RANK ' + rank + '（一致率 ' + r.matchPct + '%）');
+  } else {
+    playSfx('fail');
+    setStatus('MISMATCH — 最大誤差 ' + r.maxErr.toFixed(3) + ' > 許容 ' + cd.tolerance);
+  }
+  render();
+};
+$('newGameBtn').onclick = () => {
+  ensureAudio();
+  if (readRawSave()) {
+    if (!window.confirm('セーブデータを消して、はじめから始めますか？（1/3）')) return;
+    if (!window.confirm('本当にセーブデータを消去しますか？（2/3）')) return;
+    if (!window.confirm('最終確認です。セーブデータを消去して開始しますか？（3/3）')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    saveData = { records: {}, lastCardIdx: 0, sfx: sfxEnabled };
+  }
+  playSfx('select');
+  showGame(0);
+};
+$('continueBtn').onclick = () => {
+  ensureAudio();
+  saveData = readRawSave() || saveData;
+  playSfx('select');
+  showGame(Math.min(saveData.lastCardIdx || 0, CARTRIDGES.length - 1));
+};
+window.addEventListener('resize', () => requestAnimationFrame(renderCablesSVG));
+showTitle();
+</script>
+</body>
+</html>
