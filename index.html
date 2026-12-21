@@ -265,83 +265,68 @@ const CARTRIDGES = [
     initialCables: []
   },
   {
-    id: 'card_004_invert_only',
-    title: 'CARD 004: 反転のみで応えよ',
+    id: 'card_004_repair_basic',
+    title: 'CARD 004: 検収票 No.04 ― 引継ぎ系統・要整理',
     parCables: 2, maxCables: 4, parMoves: 0, tolerance: 0.05,
     inputs: [
-      { id: 'in_a', label: 'OSC-A (sin)', wave: 'sine', freq: 1, amp: 0.8, phase: 0 }
+      { id: 'in_a', label: 'OSC-A (sin)', wave: 'sine', freq: 1, amp: 0.5, phase: 0 }
     ],
     modules: [
       { id: 'm_inv', type: 'INV', label: 'INV 反転' },
-      { id: 'm_dly', type: 'DLY', label: 'DLY 遅延' }
+      { id: 'm_amp', type: 'AMP', label: 'AMP 増幅', gainOptions: [1.0, 1.5, 2.0], defaultGainIndex: 0 }
     ],
     outputs: [{ id: 'out_main', label: 'OUT-1' }],
     switches: [
-      { id: 'sw_phase', label: 'PHASE SHIFT', targetModule: 'm_dly', default: false,
-        effect: { type: 'setDelaySamples', off: 0, on: 32 } }
+      { id: 'sw_boost', label: 'BOOST', targetModule: 'm_amp', default: true,
+        effect: { type: 'setGainIndex', off: 0, on: 2 } }
     ],
-    targetWave: { wave: 'sine', freq: 1, amp: -0.8, phase: 0 },
-    initialCables: []
+    targetWave: { wave: 'sine', freq: 1, amp: 1.0, phase: 0 },
+    initialCables: [ { from: 'in_a', to: 'm_amp' }, { from: 'm_amp', to: 'm_inv' }, { from: 'm_inv', to: 'out_main' } ]
   },
   {
-    id: 'card_005_attenuate',
-    title: 'CARD 005: 増幅を抑えて出力せよ',
-    parCables: 2, maxCables: 4, parMoves: 1, tolerance: 0.05,
+    id: 'card_005_phase_align',
+    title: 'CARD 005: 指令票 No.05 ― 同相整列',
+    parCables: 4, maxCables: 6, parMoves: 1, tolerance: 0.05,
     inputs: [
-      { id: 'in_a', label: 'OSC-A (sin)', wave: 'sine', freq: 1, amp: 1.0, phase: 0 }
-    ],
-    modules: [
-      { id: 'm_amp', type: 'AMP', label: 'AMP 増幅', gainOptions: [0.5, 1.0, 2.0], defaultGainIndex: 1 }
-    ],
-    outputs: [{ id: 'out_main', label: 'OUT-1' }],
-    switches: [
-      { id: 'sw_cut', label: 'CUT', targetModule: 'm_amp', default: false,
-        effect: { type: 'setGainIndex', off: 1, on: 0 } }
-    ],
-    targetWave: { wave: 'sine', freq: 1, amp: 0.5, phase: 0 },
-    initialCables: []
-  },
-  {
-    id: 'card_006_delay_phase',
-    title: 'CARD 006: 位相を遅らせて合わせよ',
-    parCables: 2, maxCables: 4, parMoves: 1, tolerance: 0.05,
-    inputs: [
-      { id: 'in_a', label: 'OSC-A (sin)', wave: 'sine', freq: 1, amp: 0.7, phase: 0 }
+      { id: 'in_a', label: 'OSC-A (sin)', wave: 'sine', freq: 1, amp: 0.6, phase: 0 },
+      { id: 'in_b', label: 'OSC-B (sin)', wave: 'sine', freq: 1, amp: 0.6, phase: 3.141592653589793 }
     ],
     modules: [
       { id: 'm_dly', type: 'DLY', label: 'DLY 遅延' },
+      { id: 'm_sum', type: 'SUM', label: 'SUM 加算' },
       { id: 'm_inv', type: 'INV', label: 'INV 反転' }
     ],
     outputs: [{ id: 'out_main', label: 'OUT-1' }],
     switches: [
       { id: 'sw_phase', label: 'PHASE SHIFT', targetModule: 'm_dly', default: false,
-        effect: { type: 'setDelaySamples', off: 0, on: 32 } }
+        effect: { type: 'setDelaySamples', off: 0, on: 64 } }
     ],
-    targetWave: { wave: 'sine', freq: 1, amp: 0.7, phase: -1.5707963267948966 },
+    targetWave: { wave: 'sine', freq: 1, amp: 1.2, phase: 0 },
     initialCables: []
   },
   {
-    id: 'card_007_invert_smooth',
-    title: 'CARD 007: 反転してから整えよ',
+    id: 'card_006_clip_fingerprint',
+    title: 'CARD 006: 記録票 No.06 ― 過負荷波形',
     parCables: 3, maxCables: 5, parMoves: 1, tolerance: 0.05,
     inputs: [
-      { id: 'in_sq', label: 'SQ-1 (square)', wave: 'square', freq: 2, amp: 0.9, phase: 0 }
+      { id: 'in_a', label: 'OSC-A (sin)', wave: 'sine', freq: 1, amp: 0.9, phase: 0 }
     ],
     modules: [
-      { id: 'm_inv', type: 'INV', label: 'INV 反転' },
-      { id: 'm_lpf', type: 'LPF', label: 'LPF 平滑', passes: 5 }
+      { id: 'm_amp', type: 'AMP', label: 'AMP 増幅（飽和）', gainOptions: [1.0, 1.5, 2.0], defaultGainIndex: 0, clip: true },
+      { id: 'm_inv', type: 'INV', label: 'INV 反転' }
     ],
     outputs: [{ id: 'out_main', label: 'OUT-1' }],
     switches: [
-      { id: 'sw_smooth', label: 'SMOOTH', targetModule: 'm_lpf', default: false,
-        effect: { type: 'setModuleEnabled' } }
+      { id: 'sw_boost', label: 'BOOST', targetModule: 'm_amp', default: false,
+        effect: { type: 'setGainIndex', off: 0, on: 2 } }
     ],
-    targetWave: { ref: 'lpf', source: { wave: 'square', freq: 2, amp: -0.9, phase: 0 }, passes: 5 },
+    targetWave: { wave: 'sine', freq: 1, amp: 0.9, phase: 0,
+      pipe: [ { op: 'gain', k: 2 }, { op: 'clip' }, { op: 'inv' } ] },
     initialCables: []
   },
   {
-    id: 'card_008_delay_invert',
-    title: 'CARD 008: 遅らせて反転せよ',
+    id: 'card_007_repair_order',
+    title: 'CARD 007: 検算票 No.07 ― 遅延段の検算',
     parCables: 3, maxCables: 5, parMoves: 1, tolerance: 0.05,
     inputs: [
       { id: 'in_b', label: 'OSC-B (cos)', wave: 'cos', freq: 2, amp: 0.5, phase: 0 }
@@ -356,56 +341,11 @@ const CARTRIDGES = [
         effect: { type: 'setDelaySamples', off: 0, on: 16 } }
     ],
     targetWave: { wave: 'sine', freq: 2, amp: -0.5, phase: 0 },
-    initialCables: []
+    initialCables: [ { from: 'in_b', to: 'm_inv' }, { from: 'm_inv', to: 'out_main' } ]
   },
   {
-    id: 'card_009_phase_flip_mix',
-    title: 'CARD 009: 逆位相を反転して重ねよ',
-    parCables: 4, maxCables: 6, parMoves: 0, tolerance: 0.05,
-    inputs: [
-      { id: 'in_a', label: 'OSC-A (sin)', wave: 'sine', freq: 1, amp: 0.5, phase: 0 },
-      { id: 'in_b', label: 'OSC-B (sin)', wave: 'sine', freq: 1, amp: 0.5, phase: 3.141592653589793 }
-    ],
-    modules: [
-      { id: 'm_inv', type: 'INV', label: 'INV 反転' },
-      { id: 'm_sum', type: 'SUM', label: 'SUM 加算' },
-      { id: 'm_amp', type: 'AMP', label: 'AMP 増幅', gainOptions: [1.0, 1.5, 2.0], defaultGainIndex: 0 }
-    ],
-    outputs: [{ id: 'out_main', label: 'OUT-1' }],
-    switches: [
-      { id: 'sw_boost', label: 'BOOST', targetModule: 'm_amp', default: false,
-        effect: { type: 'setGainIndex', off: 0, on: 2 } }
-    ],
-    targetWave: { wave: 'sine', freq: 1, amp: 1.0, phase: 0 },
-    initialCables: []
-  },
-  {
-    id: 'card_010_amp_invert_mix',
-    title: 'CARD 010: 増幅と反転を合成せよ',
-    parCables: 5, maxCables: 7, parMoves: 1, tolerance: 0.05,
-    inputs: [
-      { id: 'in_a', label: 'OSC-A (sin)', wave: 'sine', freq: 1, amp: 0.4, phase: 0 },
-      { id: 'in_b', label: 'OSC-B (cos)', wave: 'cos', freq: 1, amp: 0.4, phase: 0 }
-    ],
-    modules: [
-      { id: 'm_amp', type: 'AMP', label: 'AMP 増幅', gainOptions: [1.0, 1.5, 2.0], defaultGainIndex: 0 },
-      { id: 'm_inv', type: 'INV', label: 'INV 反転' },
-      { id: 'm_sum', type: 'SUM', label: 'SUM 加算' }
-    ],
-    outputs: [{ id: 'out_main', label: 'OUT-1' }],
-    switches: [
-      { id: 'sw_boost', label: 'BOOST', targetModule: 'm_amp', default: false,
-        effect: { type: 'setGainIndex', off: 0, on: 2 } }
-    ],
-    targetWave: { components: [
-      { wave: 'sine', freq: 1, amp: 0.8, phase: 0 },
-      { wave: 'cos', freq: 1, amp: -0.4, phase: 0 }
-    ]},
-    initialCables: []
-  },
-  {
-    id: 'card_011_delay_mix',
-    title: 'CARD 011: 位相ずらしで合成せよ',
+    id: 'card_008_shift_mix',
+    title: 'CARD 008: 合成票 No.08 ― 重畳検定・単純加算にあらず',
     parCables: 4, maxCables: 6, parMoves: 1, tolerance: 0.05,
     inputs: [
       { id: 'in_a', label: 'OSC-A (sin)', wave: 'sine', freq: 1, amp: 0.5, phase: 0 },
@@ -428,16 +368,88 @@ const CARTRIDGES = [
     initialCables: []
   },
   {
-    id: 'card_012_graduation',
-    title: 'CARD 012: 卒業試験・すべてを繋げ',
-    parCables: 4, maxCables: 6, parMoves: 2, tolerance: 0.05,
+    id: 'card_009_component_read',
+    title: 'CARD 009: 検波票 No.09 ― 成分検定',
+    parCables: 5, maxCables: 7, parMoves: 1, tolerance: 0.05,
     inputs: [
-      { id: 'in_sq', label: 'SQ-1 (square)', wave: 'square', freq: 1, amp: 0.5, phase: 0 }
+      { id: 'in_a', label: 'OSC-A (sin)', wave: 'sine', freq: 1, amp: 0.4, phase: 0 },
+      { id: 'in_b', label: 'OSC-B (cos)', wave: 'cos', freq: 1, amp: 0.4, phase: 0 },
+      { id: 'in_c', label: 'SQ-2 (square)', wave: 'square', freq: 4, amp: 0.2, phase: 0 }
     ],
     modules: [
-      { id: 'm_inv', type: 'INV', label: 'INV 反転' },
       { id: 'm_amp', type: 'AMP', label: 'AMP 増幅', gainOptions: [1.0, 1.5, 2.0], defaultGainIndex: 0 },
+      { id: 'm_inv', type: 'INV', label: 'INV 反転' },
+      { id: 'm_sum', type: 'SUM', label: 'SUM 加算' },
+      { id: 'm_dly', type: 'DLY', label: 'DLY 遅延' }
+    ],
+    outputs: [{ id: 'out_main', label: 'OUT-1' }],
+    switches: [
+      { id: 'sw_boost', label: 'BOOST', targetModule: 'm_amp', default: false,
+        effect: { type: 'setGainIndex', off: 0, on: 2 } },
+      { id: 'sw_phase', label: 'PHASE SHIFT', targetModule: 'm_dly', default: false,
+        effect: { type: 'setDelaySamples', off: 0, on: 32 } }
+    ],
+    targetWave: { components: [
+      { wave: 'sine', freq: 1, amp: 0.8, phase: 0 },
+      { wave: 'cos', freq: 1, amp: -0.4, phase: 0 }
+    ]},
+    initialCables: []
+  },
+  {
+    id: 'card_010_clip_order',
+    title: 'CARD 010: 整形票 No.10 ― 過負荷整波・順序検定',
+    parCables: 3, maxCables: 5, parMoves: 2, tolerance: 0.05,
+    inputs: [
+      { id: 'in_sq', label: 'SQ-1 (square)', wave: 'square', freq: 1, amp: 0.8, phase: 0 }
+    ],
+    modules: [
+      { id: 'm_amp', type: 'AMP', label: 'AMP 増幅（飽和）', gainOptions: [1.0, 1.5, 2.0], defaultGainIndex: 0, clip: true },
+      { id: 'm_lpf', type: 'LPF', label: 'LPF 平滑', passes: 5 }
+    ],
+    outputs: [{ id: 'out_main', label: 'OUT-1' }],
+    switches: [
+      { id: 'sw_boost', label: 'BOOST', targetModule: 'm_amp', default: false,
+        effect: { type: 'setGainIndex', off: 0, on: 2 } },
+      { id: 'sw_smooth', label: 'SMOOTH', targetModule: 'm_lpf', default: false,
+        effect: { type: 'setModuleEnabled' } }
+    ],
+    targetWave: { wave: 'square', freq: 1, amp: 0.8, phase: 0,
+      pipe: [ { op: 'gain', k: 2 }, { op: 'clip' }, { op: 'lpf', passes: 5 } ] },
+    initialCables: []
+  },
+  {
+    id: 'card_011_repair_silence',
+    title: 'CARD 011: 障害票 No.11 ― 出力ゼロ・信号源正常',
+    parCables: 4, maxCables: 6, parMoves: 1, tolerance: 0.05,
+    inputs: [
+      { id: 'in_a', label: 'OSC-A (sin)', wave: 'sine', freq: 1, amp: 0.5, phase: 0 },
+      { id: 'in_b', label: 'OSC-B (sin)', wave: 'sine', freq: 1, amp: 0.5, phase: 3.141592653589793 }
+    ],
+    modules: [
+      { id: 'm_sum', type: 'SUM', label: 'SUM 加算' },
+      { id: 'm_inv', type: 'INV', label: 'INV 反転' },
+      { id: 'm_dly', type: 'DLY', label: 'DLY 遅延' }
+    ],
+    outputs: [{ id: 'out_main', label: 'OUT-1' }],
+    switches: [
+      { id: 'sw_phase', label: 'PHASE SHIFT', targetModule: 'm_dly', default: false,
+        effect: { type: 'setDelaySamples', off: 0, on: 64 } }
+    ],
+    targetWave: { wave: 'sine', freq: 1, amp: 1.0, phase: 0 },
+    initialCables: [ { from: 'in_a', to: 'm_sum' }, { from: 'in_b', to: 'm_sum' }, { from: 'm_sum', to: 'out_main' } ]
+  },
+  {
+    id: 'card_012_graduation_read',
+    title: 'CARD 012: 総合検定票 ― 第62号検定',
+    parCables: 6, maxCables: 8, parMoves: 2, tolerance: 0.05,
+    inputs: [
+      { id: 'in_sq', label: 'SQ-1 (square)', wave: 'square', freq: 1, amp: 0.6, phase: 0 },
+      { id: 'in_b', label: 'OSC-B (sin)', wave: 'sine', freq: 3, amp: 0.3, phase: 0 }
+    ],
+    modules: [
+      { id: 'm_amp', type: 'AMP', label: 'AMP 増幅（飽和）', gainOptions: [1.0, 1.5, 2.0], defaultGainIndex: 0, clip: true },
       { id: 'm_lpf', type: 'LPF', label: 'LPF 平滑', passes: 5 },
+      { id: 'm_inv', type: 'INV', label: 'INV 反転' },
       { id: 'm_sum', type: 'SUM', label: 'SUM 加算' }
     ],
     outputs: [{ id: 'out_main', label: 'OUT-1' }],
@@ -447,7 +459,11 @@ const CARTRIDGES = [
       { id: 'sw_smooth', label: 'SMOOTH', targetModule: 'm_lpf', default: false,
         effect: { type: 'setModuleEnabled' } }
     ],
-    targetWave: { ref: 'lpf', source: { wave: 'square', freq: 1, amp: -1.0, phase: 0 }, passes: 5 },
+    targetWave: { components: [
+      { wave: 'square', freq: 1, amp: 0.6, phase: 0,
+        pipe: [ { op: 'gain', k: 2 }, { op: 'clip' }, { op: 'lpf', passes: 5 } ] },
+      { wave: 'sine', freq: 3, amp: -0.3, phase: 0 }
+    ]},
     initialCables: []
   }
 ];
@@ -479,6 +495,18 @@ function applyCircularLPF(samples, passes) {
   return out;
 }
 
+function applyPipe(samples, pipe, N) {
+  let out = samples.slice();
+  (pipe || []).forEach(op => {
+    if (op.op === 'gain') out = out.map(v => v * op.k);
+    else if (op.op === 'clip') out = out.map(v => Math.max(-1, Math.min(1, v)));
+    else if (op.op === 'inv') out = out.map(v => -v);
+    else if (op.op === 'lpf') out = applyCircularLPF(out, op.passes || 5);
+    else if (op.op === 'delay') out = out.map((_, i) => out[(i - op.samples + N) % N]);
+  });
+  return out;
+}
+
 function targetSamples(card, N) {
   N = N || SAMPLE_COUNT;
   const tw = card.targetWave;
@@ -486,12 +514,12 @@ function targetSamples(card, N) {
   if (tw.components) {
     const sum = new Array(N).fill(0);
     tw.components.forEach(c => {
-      const s = sampleWave(c, N);
+      const s = applyPipe(sampleWave(c, N), c.pipe, N);
       for (let i = 0; i < N; i++) sum[i] += s[i];
     });
     return sum;
   }
-  return sampleWave(tw, N);
+  return applyPipe(sampleWave(tw, N), tw.pipe, N);
 }
 
 function switchFor(card, moduleId, type) {
@@ -534,7 +562,8 @@ function computeOutput(card, cables, switchState, N) {
       const sw = switchFor(card, mod.id, 'setGainIndex');
       const idx = sw ? (switchState[sw.id] ? sw.effect.on : sw.effect.off) : (mod.defaultGainIndex || 0);
       const gain = (mod.gainOptions && mod.gainOptions[idx] !== undefined) ? mod.gainOptions[idx] : 1.0;
-      return base.map(v => v * gain);
+      // clip:true modules saturate at ±1.0 (analog overload), which makes them non-linear
+      return base.map(v => { const g = v * gain; return mod.clip ? Math.max(-1, Math.min(1, g)) : g; });
     }
     if (mod.type === 'DLY') {
       const sw = switchFor(card, mod.id, 'setDelaySamples');
